@@ -1,0 +1,107 @@
+% Report skeleton. Compile from this directory:  latexmk -pdf project_report.tex
+% Figures and tables are read directly from ../figures and ../tables, so run
+% `python RUNME.py` at the repository root first.
+% Rename the compiled PDF to project_<yourname>.pdf for submission.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black]{hyperref}
+
+\graphicspath{{../figures/}}
+
+\title{Numerical Accuracy and Cost of Newton--Schulz Orthogonalization in Muon}
+\author{Wenlan Gu}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\noindent Code and instructions to reproduce every figure and table:
+\url{https://github.com/Adeline-GuWenlan/ScientificComputingFinal}
+
+\section{Introduction}
+% Problem, motivation (Muon), summary of findings.
+
+\section{Background}
+\subsection{The polar decomposition}
+% G = U Sigma V^T, Q_* = U V^T, best orthogonal approximation; Higham (1986).
+\subsection{Newton--Schulz iterations as singular-value maps}
+% X_{k+1} = X_k p(X_k^T X_k); action on singular values; p_3 convergence on (0, sqrt 3).
+\subsection{Muon's quintic coefficients}
+% p_5'(0) = 3.4445, no fixed point at 1, long-run band (Table~\ref{tab:quintic-band}).
+
+\section{Literature}
+% Higham 1986; Higham, Functions of Matrices (2008) Ch.~8; Kovarik / Bjorck--Bowie;
+% Jordan et al. 2024; Bernstein--Newhouse 2024; later work on tuned polynomial coefficients.
+
+\section{Numerical experiments}
+\subsection{Setup}
+% Test matrices, metrics, reference solution, environment.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{fig1_scalar_maps.pdf}
+  \caption{Scalar maps and their iterates.}
+  \label{fig:scalar-maps}
+\end{figure}
+
+\subsection{Spectrum and convergence}
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{fig2_polar_error.pdf}
+  \caption{Relative polar-factor error.}
+  \label{fig:polar-error}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{fig4_singular_values.pdf}
+  \caption{Singular-value trajectories.}
+  \label{fig:sv}
+\end{figure}
+
+\subsection{Arithmetic precision}
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{fig5_precision.pdf}
+  \caption{float32 vs.\ float64.}
+  \label{fig:precision}
+\end{figure}
+
+\subsection{Computational cost}
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{fig6_runtime.pdf}
+  \caption{Median runtime.}
+  \label{fig:runtime}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{fig7_error_vs_runtime.pdf}
+  \caption{Error versus runtime.}
+  \label{fig:pareto}
+\end{figure}
+
+\input{../tables/table1_quintic_band.tex}
+
+\section{Conclusions}
+
+\begin{thebibliography}{9}
+\bibitem{higham1986}
+N.~J. Higham, Computing the polar decomposition---with applications,
+\emph{SIAM J. Sci. Stat. Comput.} 7(4) (1986) 1160--1174.
+\href{https://doi.org/10.1137/0907079}{doi:10.1137/0907079}.
+
+\bibitem{jordan2024}
+K.~Jordan, Y.~Jin, V.~Boza, J.~You, F.~Cesista, L.~Newhouse, and J.~Bernstein,
+Muon: An optimizer for hidden layers in neural networks, 2024.
+\url{https://kellerjordan.github.io/posts/muon/}.
+\end{thebibliography}
+
+\end{document}
