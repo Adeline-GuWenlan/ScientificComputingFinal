@@ -23,12 +23,3 @@ __pycache__/
 final_project_description.pdf
 example_README.md
 muon_project_proposal.*
-
-# Generated outputs (regenerate with `python RUNME.py`).
-# Remove these lines if you want to commit the final figures/tables.
-figures/*.pdf
-tables/*.csv
-tables/*.tex
-results/*.npz
-results/*.txt
-report/*.pdf

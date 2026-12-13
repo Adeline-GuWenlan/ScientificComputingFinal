@@ -1,0 +1,42 @@
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lllllll}
+\toprule
+profile & kappa & method & k=5 & k=10 & k=20 & k=40 \\
+\midrule
+flat & 1e+00 & cubic & 4.00e-01 & 2.83e-09 & 1.61e-15 & 1.62e-15 \\
+flat & 1e+00 & quintic & 2.77e-01 & 7.70e-02 & 1.34e-01 & 1.34e-01 \\
+flat & 1e+01 & cubic & 5.22e-01 & 5.47e-02 & 2.66e-15 & 2.67e-15 \\
+flat & 1e+01 & quintic & 2.16e-01 & 1.86e-01 & 1.93e-01 & 1.93e-01 \\
+flat & 1e+02 & cubic & 5.60e-01 & 1.92e-01 & 3.50e-10 & 3.05e-15 \\
+flat & 1e+02 & quintic & 2.10e-01 & 1.92e-01 & 2.02e-01 & 2.02e-01 \\
+flat & 1e+03 & cubic & 5.65e-01 & 2.12e-01 & 4.64e-02 & 4.25e-15 \\
+flat & 1e+03 & quintic & 2.25e-01 & 1.93e-01 & 1.99e-01 & 2.00e-01 \\
+flat & 1e+04 & cubic & 5.65e-01 & 2.14e-01 & 8.39e-02 & 3.45e-15 \\
+flat & 1e+04 & quintic & 2.28e-01 & 1.94e-01 & 2.01e-01 & 2.00e-01 \\
+geometric & 1e+00 & cubic & 4.00e-01 & 2.83e-09 & 1.62e-15 & 1.63e-15 \\
+geometric & 1e+00 & quintic & 2.77e-01 & 7.70e-02 & 1.34e-01 & 1.34e-01 \\
+geometric & 1e+01 & cubic & 5.79e-01 & 4.67e-02 & 2.45e-15 & 2.46e-15 \\
+geometric & 1e+01 & quintic & 1.87e-01 & 2.19e-01 & 2.20e-01 & 2.20e-01 \\
+geometric & 1e+02 & cubic & 7.37e-01 & 4.00e-01 & 4.72e-15 & 4.73e-15 \\
+geometric & 1e+02 & quintic & 1.93e-01 & 2.08e-01 & 2.08e-01 & 2.06e-01 \\
+geometric & 1e+03 & cubic & 8.13e-01 & 6.12e-01 & 3.06e-02 & 2.22e-14 \\
+geometric & 1e+03 & quintic & 3.56e-01 & 2.06e-01 & 2.13e-01 & 2.12e-01 \\
+geometric & 1e+04 & cubic & 8.54e-01 & 7.16e-01 & 3.15e-01 & 1.42e-13 \\
+geometric & 1e+04 & quintic & 5.49e-01 & 2.05e-01 & 2.12e-01 & 2.12e-01 \\
+clustered & 1e+00 & cubic & 4.00e-01 & 2.83e-09 & 1.60e-15 & 1.61e-15 \\
+clustered & 1e+00 & quintic & 2.77e-01 & 7.70e-02 & 1.34e-01 & 1.34e-01 \\
+clustered & 1e+01 & cubic & 6.62e-01 & 2.62e-01 & 4.00e-15 & 4.00e-15 \\
+clustered & 1e+01 & quintic & 2.34e-01 & 1.99e-01 & 2.27e-01 & 2.27e-01 \\
+clustered & 1e+02 & cubic & 7.20e-01 & 6.56e-01 & 6.13e-07 & 3.10e-14 \\
+clustered & 1e+02 & quintic & 3.71e-01 & 2.41e-01 & 1.78e-01 & 1.78e-01 \\
+clustered & 1e+03 & cubic & 7.26e-01 & 7.02e-01 & 4.26e-01 & 3.26e-13 \\
+clustered & 1e+03 & quintic & 7.00e-01 & 9.54e-02 & 1.01e-01 & 1.01e-01 \\
+clustered & 1e+04 & cubic & 7.26e-01 & 7.07e-01 & 6.78e-01 & 3.31e-12 \\
+clustered & 1e+04 & quintic & 7.37e-01 & 9.44e-02 & 9.99e-02 & 1.01e-01 \\
+\bottomrule
+\end{tabular}
+\caption{Relative polar-factor error after $k$ iterations (float64).}
+\label{tab:convergence}
+\end{table}
