@@ -1,0 +1,17 @@
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{llllll}
+\toprule
+optimizer & best lr & score & final training loss & test accuracy [%] & polar error of update \\
+\midrule
+SGD & 1.00e-01 & 7.57e-03 & 2.20e-03 & 9.79e+01 & nan \\
+Adam & 3.00e-02 & 3.22e-03 & 2.42e-04 & 9.81e+01 & nan \\
+Muon (quintic) & 1.00e-02 & 3.33e-04 & 5.05e-07 & 9.90e+01 & 4.92e-01 \\
+Muon (cubic) & 3.00e-02 & 2.63e-03 & 8.91e-06 & 9.85e+01 & 7.88e-01 \\
+Muon (SVD) & 1.00e-02 & 1.94e-04 & 1.75e-07 & 9.90e+01 & nan \\
+\bottomrule
+\end{tabular}
+\caption{Results at the best learning rate, mean over 3 seeds.}
+\label{tab:training}
+\end{table}

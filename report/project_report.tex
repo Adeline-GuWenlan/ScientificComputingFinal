@@ -1,107 +1,401 @@
-% Report skeleton. Compile from this directory:  latexmk -pdf project_report.tex
-% Figures and tables are read directly from ../figures and ../tables, so run
-% `python RUNME.py` at the repository root first.
-% Rename the compiled PDF to project_<yourname>.pdf for submission.
-\documentclass[11pt,letterpaper]{article}
-\usepackage[margin=1in]{geometry}
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
+% Final report: Numerical Accuracy and Cost of Newton--Schulz Orthogonalization in Muon
+% Built on the IEEEtran conference template (paper-template-latex).
+%
+% Compile:  pdflatex project_report && bibtex project_report && pdflatex project_report (x2)
+%           (or: latexmk -pdf project_report.tex)
+% Figures are looked up in ./figures/ (Overleaf) and in ../figures/ (repository),
+% so run `python RUNME.py` at the repository root first when compiling locally.
+% Every figure and every tabulated number is produced by RUNME.py; the source CSV
+% file for each table is named in its caption.
+\documentclass[conference]{IEEEtran}
+\usepackage{times}
+
+% numbers option provides compact numerical references in the text.
+\usepackage[numbers]{natbib}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{microtype}
-\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black]{hyperref}
+\usepackage[bookmarks=true]{hyperref}
 
-\graphicspath{{../figures/}}
+\hypersetup{
+  pdfauthor   = {Wenlan Gu},
+  pdftitle    = {Numerical Accuracy and Cost of Newton--Schulz Orthogonalization in Muon},
+  pdfsubject  = {MATH-GA.2043 Scientific Computing, final project},
+  pdfkeywords = {Muon; Newton--Schulz iteration; polar decomposition; neural network optimizers},
+  colorlinks  = true,
+  linkcolor   = black,
+  citecolor   = black,
+  urlcolor    = blue,
+}
 
-\title{Numerical Accuracy and Cost of Newton--Schulz Orthogonalization in Muon}
-\author{Wenlan Gu}
-\date{December 2026}
+\graphicspath{{figures/}{../figures/}}
+
+\newcommand{\Qs}{Q_\star}
+\newcommand{\E}[2]{$#1\mathrm{e}{#2}$}          % compact scientific notation in tables
+\newcommand{\sci}[2]{#1\times 10^{#2}}           % scientific notation in math mode
+\newcommand{\repo}{https://github.com/Adeline-GuWenlan/ScientificComputingFinal}
 
 \begin{document}
+
+\title{Numerical Accuracy and Cost of\\ Newton--Schulz Orthogonalization in Muon}
+
+\author{\IEEEauthorblockN{Wenlan Gu}
+\IEEEauthorblockA{New York University\\
+MATH-GA.2043 Scientific Computing, Fall 2026\\
+Code and data: \url{\repo}}}
+
 \maketitle
 
-\noindent Code and instructions to reproduce every figure and table:
-\url{https://github.com/Adeline-GuWenlan/ScientificComputingFinal}
+\begin{abstract}
+The Muon optimizer updates each weight matrix of a neural network in the
+direction of the orthogonal polar factor $\Qs=UV^\top$ of its momentum matrix.
+Instead of an SVD, it approximates $\Qs$ with five steps of a quintic
+Newton--Schulz iteration. We compare this iteration with the classical cubic
+Newton--Schulz iteration and with the SVD. Then we train a small neural network
+with SGD, Adam and three versions of Muon. The cubic iteration converges to
+$\Qs$, but slowly for ill-conditioned matrices: $11$ steps for condition
+number $1$, but $30$ for $10^4$. The quintic iteration is fast but levels off
+at a relative error of about $0.2$. In training, this error does not matter: Muon with the quintic
+iteration performs as well as Muon with an exact SVD, and all versions of Muon
+reach a much lower training loss than SGD and Adam.
+\end{abstract}
 
+\begin{IEEEkeywords}
+Muon, Newton--Schulz iteration, polar decomposition, neural network optimizers
+\end{IEEEkeywords}
+
+\IEEEpeerreviewmaketitle
+
+% ===========================================================================
 \section{Introduction}
-% Problem, motivation (Muon), summary of findings.
+% ===========================================================================
 
-\section{Background}
-\subsection{The polar decomposition}
-% G = U Sigma V^T, Q_* = U V^T, best orthogonal approximation; Higham (1986).
-\subsection{Newton--Schulz iterations as singular-value maps}
-% X_{k+1} = X_k p(X_k^T X_k); action on singular values; p_3 convergence on (0, sqrt 3).
-\subsection{Muon's quintic coefficients}
-% p_5'(0) = 3.4445, no fixed point at 1, long-run band (Table~\ref{tab:quintic-band}).
+Training a neural network means minimizing a loss function over its weights
+with a stochastic gradient method. Stochastic gradient descent (SGD) with
+momentum and Adam~\cite{kingma2015adam} are the standard choices. Both treat a
+weight matrix $W\in\mathbb{R}^{m\times n}$ as a list of $mn$ numbers, and Adam
+rescales each entry separately. The Muon optimizer of
+\citet{jordan2024muon} uses the matrix structure instead. It takes the momentum
+matrix $G=U\Sigma V^\top$ (thin SVD) of a layer and steps in the direction of
+its \emph{orthogonal polar factor} $\Qs=UV^\top$. Every singular value of this
+step equals one, so directions in which the gradient is small get the same
+step length as the dominant ones.
 
-\section{Literature}
-% Higham 1986; Higham, Functions of Matrices (2008) Ch.~8; Kovarik / Bjorck--Bowie;
-% Jordan et al. 2024; Bernstein--Newhouse 2024; later work on tuned polynomial coefficients.
+Computing an SVD at every training step is expensive on GPUs. Muon therefore
+approximates $\Qs$ with five steps of a \emph{Newton--Schulz} iteration, which
+uses only matrix products. Its coefficients were tuned for speed, not
+accuracy~\cite{jordan2024muon}. This project asks three questions:
+\begin{enumerate}
+\item How accurately does Muon's quintic iteration compute $\Qs$, compared with
+the classical cubic iteration~\cite{higham1986polar,higham2008functions}? How
+does this depend on the condition number and the floating-point precision?
+\item What do the iterations cost compared with an SVD?
+\item Does the accuracy of the orthogonalization matter when a network is
+trained? We build a small network from scratch and train it with SGD, Adam,
+and Muon using the quintic iteration, the cubic iteration, or an exact SVD.
+\end{enumerate}
+The code that reproduces every figure and table in this report is at
+\url{\repo}.
 
-\section{Numerical experiments}
-\subsection{Setup}
-% Test matrices, metrics, reference solution, environment.
+% ===========================================================================
+\section{Background}\label{sec:background}
+% ===========================================================================
 
-\begin{figure}[ht]
+\subsection{Polar Decomposition and the Muon Update}
+
+Let $G\in\mathbb{R}^{m\times n}$, $m\ge n$, have full column rank and thin SVD
+$G=U\Sigma V^\top$ with $\sigma_1\ge\dots\ge\sigma_n>0$. The polar decomposition
+\begin{equation}
+  G=\Qs H,\qquad \Qs=UV^\top,\qquad H=V\Sigma V^\top
+  \label{eq:polar}
+\end{equation}
+writes $G$ as a matrix with orthonormal columns times a symmetric positive
+definite matrix. The polar factor $\Qs$ is the matrix with orthonormal columns
+that is closest to $G$ in the Frobenius norm~\cite{higham1986polar}. Wide
+matrices are handled by transposition.
+
+Muon keeps a momentum matrix $M$ for every weight matrix $W$ and updates
+\begin{equation}
+  \begin{aligned}
+  M&\leftarrow\beta M+\nabla_W L,\\
+  W&\leftarrow W-\eta\,\sqrt{\max(1,m/n)}\;\mathrm{orth}(M),
+  \end{aligned}
+  \label{eq:muon}
+\end{equation}
+where $L$ is the loss, $\eta$ the learning rate, $\beta=0.95$, and
+$\mathrm{orth}(M)\approx\Qs$ is computed by the Newton--Schulz iteration
+below~\cite{jordan2024muon}. For comparison, SGD with momentum uses
+$M\leftarrow0.9M+\nabla_WL$, $W\leftarrow W-\eta M$, and Adam divides a
+running mean of the gradient by the square root of a running mean of its
+square, entry by entry~\cite{kingma2015adam}.
+
+\subsection{Newton--Schulz Iterations}
+
+Let $p(s)=s\,q(s^2)$ be an odd polynomial. The Newton--Schulz iteration with
+map $p$ is
+\begin{equation}
+  X_0=G/\|G\|_F,\qquad X_{k+1}=X_k\,q\big(X_k^\top X_k\big).
+  \label{eq:ns}
+\end{equation}
+If $X_k=US_kV^\top$, then $X_{k+1}=U\,p(S_k)\,V^\top$. The iteration never
+changes the singular vectors; it only applies the scalar map $p$ to every
+singular value. Hence $X_k\to\Qs$ if and only if the scalar iterates
+$p^{(k)}(s_i)$ converge to $1$ for every $s_i=\sigma_i/\|G\|_F$, and the
+relative error is
+\begin{equation}
+  \frac{\|X_k-\Qs\|_F}{\|\Qs\|_F}
+  =\Big(\frac1n\sum_{i=1}^n\big(p^{(k)}(s_i)-1\big)^2\Big)^{1/2}.
+  \label{eq:err}
+\end{equation}
+
+\emph{Cubic iteration.} Truncating the binomial series of
+$\Qs=X(X^\top X)^{-1/2}$ after two terms gives the classical
+map~\cite[Ch.~8]{higham2008functions}
+\begin{equation}
+  p_3(s)=\tfrac32s-\tfrac12s^3,\qquad 1-p_3(s)=\tfrac12(1-s)^2(2+s).
+  \label{eq:p3}
+\end{equation}
+It converges quadratically to $1$ for every $s\in(0,\sqrt3)$. For small $s$,
+however, $p_3(s)\approx1.5\,s$, so a small singular value first grows only by a
+factor $1.5$ per step. The smallest one is $s_n=1/(\kappa r)$, where
+$\kappa=\sigma_1/\sigma_n$ and $r=\|G\|_F/\|G\|_2\in[1,\sqrt n]$, so the cubic
+iteration needs about $\log(\kappa r)/\log1.5$ steps before the fast phase
+starts. That is $\log10/\log1.5\approx5.7$ steps per decade of $\kappa$.
+
+\emph{Muon's quintic iteration.} \citet{jordan2024muon} use
+\begin{equation}
+  p_5(s)=3.4445\,s-4.7750\,s^3+2.0315\,s^5 .
+  \label{eq:p5}
+\end{equation}
+Its slope at zero is $3.4445$, so small singular values grow much faster: one
+decade of $\kappa$ costs only $\log10/\log3.4445\approx1.9$ steps. The price is
+$p_5(1)=0.701\ne1$, so the iteration cannot converge to $\Qs$. Iterating $p_5$
+from 2000 starting values in $[10^{-6},1]$, we found that the iterates enter
+the band $[0.682,\,1.134]$ and then stay there. Jordan et al.\ accept this on
+purpose: singular values near one, rather than exactly one, are good enough
+for training.
+
+\emph{Cost.} For an $n\times n$ matrix, one cubic step costs two matrix
+products ($4n^3$ flops) and one quintic step three ($6n^3$ flops). An SVD also
+costs $O(n^3)$ flops, but with a larger constant and in a sequential algorithm
+that suits GPUs and low precision poorly~\cite{jordan2024muon}.
+
+% ---------------------------------------------------------------------------
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\linewidth]{fig1_scalar_maps.pdf}
-  \caption{Scalar maps and their iterates.}
-  \label{fig:scalar-maps}
-\end{figure}
+  \includegraphics[width=0.8\textwidth]{fig1_newton_schulz.pdf}
+  \caption{(a)~The cubic map $p_3$ touches the target $1$ at $s=1$. The Muon
+  quintic $p_5$ is $2.3$ times steeper at the origin but overshoots and misses
+  $1$. (b)~Relative polar-factor error~\eqref{eq:err} on $128\times128$
+  matrices with geometrically spaced singular values, float64.}
+  \label{fig:ns}
+\end{figure*}
 
-\subsection{Spectrum and convergence}
-\begin{figure}[ht]
-  \centering
-  \includegraphics[width=\linewidth]{fig2_polar_error.pdf}
-  \caption{Relative polar-factor error.}
-  \label{fig:polar-error}
-\end{figure}
 
-\begin{figure}[ht]
-  \centering
-  \includegraphics[width=\linewidth]{fig4_singular_values.pdf}
-  \caption{Singular-value trajectories.}
-  \label{fig:sv}
-\end{figure}
+% ===========================================================================
+\section{Numerical Experiments}\label{sec:experiments}
+% ===========================================================================
 
-\subsection{Arithmetic precision}
-\begin{figure}[ht]
-  \centering
-  \includegraphics[width=\linewidth]{fig5_precision.pdf}
-  \caption{float32 vs.\ float64.}
-  \label{fig:precision}
-\end{figure}
+\emph{Setup.} All code is in the public repository \url{\repo}; running
+\texttt{python RUNME.py} regenerates every figure and table in about
+$1.5$~minutes. The iterations, the network and the optimizers are written
+from scratch in NumPy. Library QR is used only to build test matrices, and
+library SVD only as the reference and in ``Muon (SVD)''. All random generators
+are seeded. Computations ran on an Apple M3 Pro with Python~3.12.7, NumPy~1.26.4
+(OpenBLAS, one thread) and scikit-learn~1.7.2 (for the data set only).
 
-\subsection{Computational cost}
-\begin{figure}[ht]
+Test matrices are $G=U\,\mathrm{diag}(\sigma)\,V^\top$ with random orthogonal
+$U,V$ and geometrically spaced singular values
+$\sigma_i=\kappa^{-(i-1)/(n-1)}$ from $1$ down to $1/\kappa$. The reference
+$\Qs$ is the float64 SVD polar factor of the input exactly as the iteration
+sees it.
+
+\subsection{Accuracy of the Iterations}\label{sec:accuracy}
+
+Fig.~\ref{fig:ns}(a) shows the two maps. The cubic map touches $1$
+tangentially at $s=1$, which gives its quadratic convergence. The quintic
+rises much faster, overshoots to $1.20$ at $s\approx0.55$, and falls back to
+$p_5(1)=0.701$.
+
+Fig.~\ref{fig:ns}(b) and Table~\ref{tab:ns} show the matrix iterations for
+$n=128$ and $\kappa\in\{1,10^2,10^4\}$. The cubic iteration always converges.
+Its error falls below $10^{-10}$ after $11$, $19$ and $30$ steps. The
+estimate $\log(\kappa r)/\log1.5$ for the slow phase gives $6$, $15$ and $25$
+steps, so in every case the fast quadratic phase adds only about $5$ steps.
+Even $\kappa=1$ needs $11$ steps, because the Frobenius normalization
+in~\eqref{eq:ns} shrinks every singular value to $1/\sqrt{128}\approx0.088$. The quintic iteration
+reaches its smallest error within $4$--$8$ steps and then levels off at about
+$0.2$: after $40$ steps the error is still $0.13$--$0.21$. Muon's five steps
+are not enough for $\kappa=10^4$ (error $0.55$). In five steps, a singular
+value grows by less than $3.4445^5\approx484$, so the smallest ones never reach
+the band.
+
+\begin{table}[t]
+  \caption{Relative polar-factor error after $k$ steps, $n=128$
+  (from \texttt{tables/table1\_newton\_schulz.csv})}
+  \label{tab:ns}
   \centering
-  \includegraphics[width=\linewidth]{fig6_runtime.pdf}
-  \caption{Median runtime.}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llccc}
+    \toprule
+    $\kappa$ & method & $k=5$ & $k=40$, float64 & $k=40$, float32 \\
+    \midrule
+    $1$      & cubic   & 0.40 & \E{1.6}{-15} & \E{1.7}{-7} \\
+             & quintic & 0.28 & 0.13         & 0.13 \\
+    \midrule
+    $10^2$   & cubic   & 0.74 & \E{4.8}{-15} & \E{2.0}{-6} \\
+             & quintic & 0.19 & 0.21         & 0.21 \\
+    \midrule
+    $10^4$   & cubic   & 0.85 & \E{1.4}{-13} & \E{6.5}{-5} \\
+             & quintic & 0.55 & 0.21         & 0.21 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\emph{Precision.} Muon runs in bfloat16 on GPUs~\cite{jordan2024muon}. NumPy
+has no bfloat16, so we repeated the runs in float32 (unit roundoff
+$u\approx\sci{6.0}{-8}$) and compared them with float64
+($u\approx\sci{1.1}{-16}$). For the cubic iteration, rounding limits the
+final accuracy to a multiple of $u$ that grows with $\kappa$: from about $3u$
+to $10^3u$ in float32 and from $15u$ to $10^3u$ in float64
+(Table~\ref{tab:ns}). For the quintic iteration, float32 and float64 agree to
+three digits. Its own error of about $0.2$ is millions of times larger than the
+rounding error, so lower precision costs Muon nothing here.
+
+\subsection{Cost Compared with the SVD}\label{sec:cost}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig2_runtime.pdf}
+  \caption{Median runtime of 20 calls for $n\times n$ matrices with
+  $\kappa=10^3$ (from \texttt{tables/table2\_runtime.csv}).}
   \label{fig:runtime}
 \end{figure}
 
-\begin{figure}[ht]
+Fig.~\ref{fig:runtime} shows the runtime for $n=64,\dots,512$. For large $n$
+all methods grow roughly like $n^3$. At $n=512$, five cubic steps take
+$41$\,ms and five quintic steps $67$\,ms, a ratio of $1.6$, close to the
+flop ratio $1.5$. The
+SVD takes $65$\,ms, as long as Muon's five quintic steps, and the $30$ cubic
+steps needed for convergence take $248$\,ms. The errors at $n=512$ are $0.44$
+(quintic, 5 steps), $0.87$ (cubic, 5 steps), and
+$\sci{3}{-14}$ for both the SVD and the converged cubic iteration. So on one
+CPU core the SVD is as fast as Muon's iteration and far more accurate. Muon's
+choice pays off on GPUs, where matrix products are much faster than an
+SVD~\cite{jordan2024muon}; our CPU timings measure the accuracy that is given
+up for that speed. (Timings vary slightly from run to run; the errors do not.)
+
+\subsection{Training a Small Neural Network}\label{sec:training}
+
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\linewidth]{fig7_error_vs_runtime.pdf}
-  \caption{Error versus runtime.}
-  \label{fig:pareto}
-\end{figure}
+  \includegraphics[width=0.8\textwidth]{fig3_training.pdf}
+  \caption{Training the network of Section~\ref{sec:training} on the digits
+  data (mean over 3 seeds). (a)~Training loss at each optimizer's best
+  learning rate. (b)~Geometric mean of the training loss over the 30 epochs,
+  for every learning rate tried; the minimum of each curve defines the best
+  learning rate.}
+  \label{fig:training}
+\end{figure*}
 
-\input{../tables/table1_quintic_band.tex}
+\emph{Setup.} We use the digits data set from scikit-learn: 1797 grayscale
+$8\times8$ images of handwritten digits in 10 classes, split at random into
+1297 training and 500 test images. The network is a multilayer perceptron with
+layer widths $64$--$128$--$128$--$10$, ReLU activations and a softmax
+cross-entropy loss. Gradients are computed by hand-written backpropagation,
+which we checked against finite differences. Each run uses mini-batches of
+$64$ for $30$ epochs ($630$ steps), and the learning rate decays linearly from
+$\eta$ to $0$. We compare five optimizers: SGD with momentum, Adam (default
+parameters), and Muon~\eqref{eq:muon} with $\mathrm{orth}(M)$ computed by five
+quintic steps (as in Muon), five cubic steps, or an exact SVD. Jordan et al.\
+recommend Muon only for hidden layers; to keep things simple we apply it to
+all three weight matrices and use plain momentum for the biases. Each
+optimizer is run with five learning rates, a factor of about $3$ apart, and
+three seeds; a seed fixes the initial weights and the batch order and is shared
+by all optimizers. The best learning rate is the one with the lowest geometric
+mean of the training loss over the epochs, so it rewards a loss that falls
+early and far.
 
-\section{Conclusions}
+\begin{table}[t]
+  \caption{Results at the best learning rate, mean over 3 seeds
+  (from \texttt{tables/table3\_training.csv}). Last column: mean relative
+  polar error of $\mathrm{orth}(M)$ during training.}
+  \label{tab:training}
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{lcccc}
+    \toprule
+    optimizer & $\eta$ & final train loss & test acc. & polar error \\
+    \midrule
+    SGD            & 0.1  & \E{2.2}{-3} & 97.9\% & -- \\
+    Adam           & 0.03 & \E{2.4}{-4} & 98.1\% & -- \\
+    Muon (quintic) & 0.01 & \E{5.1}{-7} & 99.0\% & 0.49 \\
+    Muon (cubic)   & 0.03 & \E{8.9}{-6} & 98.5\% & 0.79 \\
+    Muon (SVD)     & 0.01 & \E{1.7}{-7} & 99.0\% & 0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-\begin{thebibliography}{9}
-\bibitem{higham1986}
-N.~J. Higham, Computing the polar decomposition---with applications,
-\emph{SIAM J. Sci. Stat. Comput.} 7(4) (1986) 1160--1174.
-\href{https://doi.org/10.1137/0907079}{doi:10.1137/0907079}.
+\emph{Step size.} Fig.~\ref{fig:training}(b) shows that every optimizer has a
+range of good learning rates. Too small a rate gives slow progress. Too large
+a rate makes the loss worse, and SGD with $\eta=1$ fails completely: its loss
+stays at $2.3\approx\log10$, the loss of a uniform guess. The good range is
+about $0.1$ for SGD and $0.01$--$0.03$ for Adam and all versions of Muon.
 
-\bibitem{jordan2024}
-K.~Jordan, Y.~Jin, V.~Boza, J.~You, F.~Cesista, L.~Newhouse, and J.~Bernstein,
-Muon: An optimizer for hidden layers in neural networks, 2024.
-\url{https://kellerjordan.github.io/posts/muon/}.
-\end{thebibliography}
+\emph{Comparison of optimizers.} At their best learning rates
+(Fig.~\ref{fig:training}(a), Table~\ref{tab:training}), all three versions of
+Muon drive the training loss far lower than SGD and Adam. After $30$ epochs,
+Muon with the quintic iteration or the SVD reaches a loss below $10^{-6}$,
+against $\sci{2.4}{-4}$ for Adam and $\sci{2.2}{-3}$ for SGD. The test accuracy is
+between $97.9\%$ and $99.0\%$ for all five optimizers. This data set is easy,
+so the differences in test accuracy are small; Muon (quintic) and Muon (SVD)
+are best, with $99.0\%$.
+
+\emph{Does accuracy matter?} The last column of Table~\ref{tab:training} links
+the training back to Section~\ref{sec:accuracy}. During training, the quintic
+update is far from the exact polar factor: its mean relative error is $0.49$.
+The momentum matrices are very ill-conditioned, even singular: three pixels
+are zero in every digit image, so the first-layer gradient has zero columns.
+As for $\kappa=10^4$ in Table~\ref{tab:ns}, five steps cannot lift the
+smallest singular values into the band (and for zero singular values the
+polar factor is not even unique). Still, Muon (quintic) trains almost as well
+as Muon (SVD). This suggests that it is enough to bring the large and medium
+singular values close to one; the exact values and the smallest directions
+matter little here. Five cubic steps are not enough: they grow a singular
+value by at most $1.5^5\approx7.6$, the error is $0.79$, and Muon (cubic)
+trains more slowly than the other two versions of Muon, although it still ends
+with a lower loss than SGD and Adam.
+
+% ===========================================================================
+\section{Conclusion}\label{sec:conclusion}
+% ===========================================================================
+
+Newton--Schulz iterations keep the singular vectors fixed and apply a scalar
+polynomial to every singular value, and this explains most of our results. The
+classical cubic iteration converges to the polar factor, but small singular
+values grow only by $1.5$ per step, so it needs many steps for ill-conditioned
+matrices ($30$ for $\kappa=10^4$). Muon's quintic grows them by up to $3.4$
+per step but never converges: its error levels off at about $0.2$, in float32 and
+float64 alike. On one CPU core, five quintic steps cost about as much as an
+SVD, which is accurate to $10^{-14}$.
+
+When we trained a small network, this inaccuracy did not matter. Muon with
+five quintic steps trained almost as well as Muon with an exact SVD. Both
+reached a training loss two to three orders of magnitude lower than Adam and
+three to four lower than SGD, and the best test accuracy ($99.0\%$). Five cubic steps
+orthogonalize too little and give slower training. The choice of learning rate
+mattered as much as the choice of optimizer.
+
+This study is small: one easy data set, a three-layer network, CPU timings,
+and float32 instead of bfloat16. Natural next steps are larger networks and
+data sets, the effect of the batch size, and bfloat16 arithmetic on a GPU.
+
+%% Use plainnat to work nicely with natbib.
+\renewcommand{\bibfont}{\footnotesize}
+\setlength{\bibsep}{1.5pt}
+\bibliographystyle{plainnat}
+\bibliography{references}
 
 \end{document}

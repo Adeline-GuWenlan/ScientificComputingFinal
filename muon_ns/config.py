@@ -1,7 +1,7 @@
-"""Global configuration: random seed, output directories, experiment grids.
+"""Global configuration: random seed, output directories, experiment settings.
 
-Every experiment reads its parameters from here so that the full set of
-choices behind the report's figures is visible in one place.
+Every experiment reads its parameters from here so that all the choices behind
+the report's figures and tables are visible in one place.
 """
 
 from pathlib import Path
@@ -23,35 +23,45 @@ TABLES_DIR = ROOT / "tables"
 RESULTS_DIR = ROOT / "results"
 
 # ---------------------------------------------------------------------------
-# Experiment (i): spectrum and convergence
+# Experiment 1: accuracy of the Newton--Schulz iterations
 # ---------------------------------------------------------------------------
-EXP1_N = 128
-EXP1_PROFILES = ("flat", "geometric", "clustered")
-EXP1_CONDS = (1e0, 1e1, 1e2, 1e3, 1e4)
-EXP1_STEPS = 40
-#: Case used for the singular-value trajectory figure.
-EXP1_TRAJ_PROFILE = "geometric"
-EXP1_TRAJ_COND = 1e3
+EXP1_N = 128                      # matrix size n x n
+EXP1_PROFILE = "geometric"        # singular values spread evenly on a log scale
+EXP1_CONDS = (1e0, 1e2, 1e4)      # condition numbers kappa
+EXP1_STEPS = 40                   # iterations
+EXP1_TABLE_STEPS = (5, 40)        # columns of table 1
 
 # ---------------------------------------------------------------------------
-# Experiment (ii): arithmetic precision
+# Experiment 2: runtime against the SVD
 # ---------------------------------------------------------------------------
-EXP2_N = 128
+EXP2_NS = (64, 128, 256, 512)     # square n x n matrices
 EXP2_PROFILE = "geometric"
-EXP2_CONDS = (1e1, 1e2, 1e3, 1e4)
-EXP2_STEPS = 40
+EXP2_COND = 1e3
+#: (method, number of steps) pairs that are timed, besides the SVD.
+EXP2_RUNS = (("quintic", 5), ("cubic", 5), ("cubic", 30))
+EXP2_REPEATS = 20
+EXP2_REPEATS_QUICK = 5
+EXP2_WARMUP = 2
 
 # ---------------------------------------------------------------------------
-# Experiment (iii): computational cost
+# Experiment 3: training a small neural network
 # ---------------------------------------------------------------------------
-EXP3_NS = (32, 64, 128, 256)
-EXP3_RATIOS = (1, 4)  # m / n
-EXP3_STEPS = (5, 10, 20)
-EXP3_PROFILE = "geometric"
-EXP3_COND = 1e3
-EXP3_REPEATS = 30
-EXP3_REPEATS_QUICK = 5
-EXP3_WARMUP = 3
+EXP3_SIZES = (64, 128, 128, 10)   # MLP layer widths
+EXP3_N_TEST = 500                 # held-out digits (1297 remain for training)
+EXP3_EPOCHS = 30
+EXP3_BATCH = 64
+EXP3_SEEDS = (1, 2, 3)            # network initialisations / batch orders
+EXP3_SEEDS_QUICK = (1,)
+#: Learning rates tried for each optimizer (factor ~3 apart).
+EXP3_LRS = {
+    "SGD": (0.01, 0.03, 0.1, 0.3, 1.0),
+    "Adam": (3e-4, 1e-3, 3e-3, 1e-2, 3e-2),
+    "Muon (quintic)": (1e-3, 3e-3, 1e-2, 3e-2, 1e-1),
+    "Muon (cubic)": (1e-3, 3e-3, 1e-2, 3e-2, 1e-1),
+    "Muon (SVD)": (1e-3, 3e-3, 1e-2, 3e-2, 1e-1),
+}
+#: How often (in steps) Muon records the polar error of its update.
+EXP3_TRACK_EVERY = 10
 
 
 def rng_for(offset):

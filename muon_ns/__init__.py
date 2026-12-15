@@ -6,7 +6,10 @@ iterations : cubic / quintic Newton--Schulz iterations and their scalar maps.
 matrices   : test matrices with prescribed singular values.
 metrics    : SVD reference polar factor and error measures.
 timing     : median wall-clock timing helper.
+network    : a small MLP (forward pass, backpropagation, training loop).
+optimizers : SGD with momentum, Adam and Muon, implemented from scratch.
 plotting   : shared Matplotlib style and vector-PDF export.
+tables     : CSV and LaTeX table output.
 config     : seeds, output paths, and experiment parameters.
 """
 

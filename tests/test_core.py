@@ -84,6 +84,62 @@ def test_float32_dtype_preserved():
     assert newton_schulz(G, 5, "quintic", dtype=np.float32).dtype == np.float32
 
 
+def test_backprop_matches_finite_differences():
+    """Hand-written backpropagation agrees with central differences."""
+    from muon_ns.network import init_params, loss_and_grads
+
+    rng = np.random.default_rng(5)
+    params = init_params((6, 5, 4, 3), rng)
+    X = rng.standard_normal((7, 6))
+    y = rng.integers(0, 3, 7)
+    _, grads = loss_and_grads(params, X, y)
+    h = 1e-6
+    for p, g in zip(params, grads):
+        for idx in [(0,) * p.ndim, tuple(s - 1 for s in p.shape)]:
+            old = p[idx]
+            p[idx] = old + h
+            lp, _ = loss_and_grads(params, X, y)
+            p[idx] = old - h
+            lm, _ = loss_and_grads(params, X, y)
+            p[idx] = old
+            assert abs((lp - lm) / (2 * h) - g[idx]) < 1e-6
+
+
+def test_muon_svd_update_is_orthogonal():
+    """With orth="svd", Muon moves a square weight matrix by lr * (polar factor)."""
+    from muon_ns.optimizers import Muon
+
+    rng = np.random.default_rng(6)
+    W = rng.standard_normal((8, 8))
+    W0 = W.copy()
+    G = rng.standard_normal((8, 8))
+    Muon([W], orth="svd").step([W], [G], lr=0.1)
+    step = (W0 - W) / 0.1
+    assert np.allclose(step.T @ step, np.eye(8))
+    assert np.allclose(step, polar_factor_svd(G))
+
+
+def test_optimizers_reduce_loss():
+    """Every optimizer lowers the training loss on a tiny problem."""
+    from muon_ns.network import init_params, loss_and_grads
+    from muon_ns.optimizers import SGD, Adam, Muon
+
+    rng = np.random.default_rng(7)
+    X = rng.standard_normal((32, 6))
+    y = rng.integers(0, 3, 32)
+    makers = [lambda p: SGD(p), lambda p: Adam(p),
+              lambda p: Muon(p, orth="quintic"), lambda p: Muon(p, orth="svd")]
+    lrs = [0.05, 0.01, 0.02, 0.02]
+    for make, lr in zip(makers, lrs):
+        params = init_params((6, 8, 3), np.random.default_rng(8))
+        opt = make(params)
+        loss0, _ = loss_and_grads(params, X, y)
+        for _ in range(50):
+            _, grads = loss_and_grads(params, X, y)
+            opt.step(params, grads, lr)
+        assert loss_and_grads(params, X, y)[0] < loss0
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

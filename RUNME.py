@@ -4,8 +4,8 @@
 Run from the top level of the repository:
 
     python RUNME.py              # everything (full timing repeats)
-    python RUNME.py --quick      # fewer timing repeats in experiment (iii)
-    python RUNME.py --only 1 2   # run selected experiments (0, 1, 2, 3)
+    python RUNME.py --quick      # fewer timing repeats and training seeds
+    python RUNME.py --only 1 2   # run selected experiments (1, 2, 3)
 
 Outputs go to figures/ (vector PDFs), tables/ (CSV + LaTeX), and results/
 (raw data and results/environment.txt describing the machine).
@@ -21,10 +21,9 @@ import sys
 import time
 
 EXPERIMENTS = {
-    "0": "experiments.exp0_scalar_maps",
-    "1": "experiments.exp1_convergence",
-    "2": "experiments.exp2_precision",
-    "3": "experiments.exp3_cost",
+    "1": "experiments.exp1_newton_schulz",   # accuracy of the iterations
+    "2": "experiments.exp2_cost",            # runtime against the SVD
+    "3": "experiments.exp3_training",        # training a small network
 }
 
 
@@ -33,7 +32,7 @@ def parse_args():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--quick", action="store_true",
-                   help="fewer timing repeats in experiment (iii)")
+                   help="fewer timing repeats (exp. 2) and one training seed (exp. 3)")
     p.add_argument("--only", nargs="+", choices=sorted(EXPERIMENTS),
                    help="run only these experiments")
     p.add_argument("--threads", type=int, default=1,
@@ -56,6 +55,8 @@ def write_environment(path, args):
 
     import matplotlib
     import numpy as np
+    import scipy
+    import sklearn
 
     buf = io.StringIO()
     with redirect_stdout(buf):
@@ -64,6 +65,8 @@ def write_environment(path, args):
         f"python      : {sys.version.split()[0]}",
         f"numpy       : {np.__version__}",
         f"matplotlib  : {matplotlib.__version__}",
+        f"scipy       : {scipy.__version__}",
+        f"scikit-learn: {sklearn.__version__}",
         f"platform    : {platform.platform()}",
         f"machine     : {platform.machine()}",
         f"processor   : {platform.processor()}",

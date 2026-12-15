@@ -1,0 +1,18 @@
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lllll}
+\toprule
+kappa & method & float64 k=5 & float64 k=40 & float32 k=40 \\
+\midrule
+1e+00 & cubic & 4.00e-01 & 1.62e-15 & 1.71e-07 \\
+1e+00 & quintic & 2.77e-01 & 1.34e-01 & 1.34e-01 \\
+1e+02 & cubic & 7.37e-01 & 4.80e-15 & 2.02e-06 \\
+1e+02 & quintic & 1.93e-01 & 2.06e-01 & 2.06e-01 \\
+1e+04 & cubic & 8.54e-01 & 1.40e-13 & 6.46e-05 \\
+1e+04 & quintic & 5.49e-01 & 2.12e-01 & 2.12e-01 \\
+\bottomrule
+\end{tabular}
+\caption{Relative polar-factor error after $k$ iterations.}
+\label{tab:ns}
+\end{table}

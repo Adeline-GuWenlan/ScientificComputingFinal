@@ -4,20 +4,22 @@ Numerical Accuracy and Cost of Newton–Schulz Orthogonalization in Muon
 Code, data, and results for the final project of MATH-GA.2043
 *Scientific Computing* (NYU, Fall 2026).
 
-The Muon optimizer replaces each matrix-valued momentum update $G$ by an
-approximation of its orthogonal polar factor $Q_\star = UV^\top$ (from the
-thin SVD $G = U\Sigma V^\top$), computed with a few steps of a Newton–Schulz
-iteration. This package compares
+The Muon optimizer updates each weight matrix of a neural network in the
+direction of the orthogonal polar factor $Q_\star = UV^\top$ of its momentum
+matrix $G = U\Sigma V^\top$. Instead of an SVD, it approximates $Q_\star$ with
+five steps of a Newton–Schulz iteration. This package
 
-* the classical **cubic** Newton–Schulz iteration,
-  $p_3(s) = \tfrac32 s - \tfrac12 s^3$, and
-* Muon's **quintic** iteration,
-  $p_5(s) = 3.4445\,s - 4.7750\,s^3 + 2.0315\,s^5$,
+1. compares the classical **cubic** Newton–Schulz iteration,
+   $p_3(s) = \tfrac32 s - \tfrac12 s^3$, with Muon's **quintic** iteration,
+   $p_5(s) = 3.4445\,s - 4.7750\,s^3 + 2.0315\,s^5$, and with the SVD, in terms
+   of accuracy (float64 and float32) and CPU runtime, and
+2. trains a small neural network on handwritten digits with SGD, Adam, and
+   Muon (using the quintic iteration, the cubic iteration, or an exact SVD).
 
-against an SVD reference, in terms of accuracy (relative polar-factor error
-and orthogonality defect), behaviour in float32 vs float64, and CPU runtime.
-Both iterations are implemented from scratch in NumPy; library QR is used only
-to generate test matrices and library SVD only as the reference / baseline.
+Everything (the iterations, the network with its backpropagation, and the
+optimizers) is implemented from scratch in NumPy. Library QR is used only to
+generate test matrices and library SVD only as the reference and in
+"Muon (SVD)".
 
 
 ## Dependencies and Installation
@@ -28,6 +30,7 @@ processor running macOS 26.6.2, with
 * Python 3.12.7
 * NumPy 1.26.4 (OpenBLAS 0.3.23)
 * Matplotlib 3.9.2
+* scikit-learn 1.7.2 (only to load the digits data set), with SciPy 1.13.1
 
 The exact package versions are pinned in `requirements.txt`. To set up a
 clean environment:
@@ -51,49 +54,53 @@ From the top level of the repository run
 python RUNME.py
 ```
 
-This regenerates **every figure and table** in the report (about 20 seconds
-on the machine above; almost all of it is the timing experiment). Options:
+This regenerates **every figure and table** in the report. It takes about
+1.5 minutes on the machine above (most of it is training the network 75
+times in experiment 3). Options:
 
-| command                        | effect                                             |
-|--------------------------------|----------------------------------------------------|
-| `python RUNME.py --quick`      | 5 instead of 30 timing repeats (≈ 7 s)             |
-| `python RUNME.py --only 1 2`   | run only the listed experiments (0, 1, 2, 3)       |
-| `python RUNME.py --threads 4`  | number of BLAS threads (default 1, see below)      |
+| command                        | effect                                                     |
+|--------------------------------|------------------------------------------------------------|
+| `python RUNME.py --quick`      | 5 timing repeats instead of 20, 1 training seed instead of 3 (≈ 30 s; numbers differ slightly from the report) |
+| `python RUNME.py --only 1 2`   | run only the listed experiments (1, 2, 3)                  |
+| `python RUNME.py --threads 4`  | number of BLAS threads (default 1, see below)              |
 
 Each experiment can also be run on its own, e.g.
-`python -m experiments.exp1_convergence`.
+`python -m experiments.exp1_newton_schulz`. The sanity checks run with
+`python tests/test_core.py`.
 
 ### Outputs
 
 Existing outputs are overwritten.
 
-| file                                   | content                                                        | experiment |
-|----------------------------------------|----------------------------------------------------------------|------------|
-| `figures/fig1_scalar_maps.pdf`         | scalar maps $p_3, p_5$ and their iterates                      | 0          |
-| `figures/fig2_polar_error.pdf`         | polar error vs. iteration, 3 spectra × 5 condition numbers     | (i)        |
-| `figures/fig3_orthogonality_defect.pdf`| orthogonality defect vs. iteration                             | (i)        |
-| `figures/fig4_singular_values.pdf`     | singular-value trajectories vs. scalar-map prediction          | (i)        |
-| `figures/fig5_precision.pdf`           | float32 vs. float64 error curves                               | (ii)       |
-| `figures/fig6_runtime.pdf`             | median runtime vs. $n$ for $m/n \in \{1, 4\}$                  | (iii)      |
-| `figures/fig7_error_vs_runtime.pdf`    | error vs. runtime at $n = 256$                                 | (iii)      |
-| `tables/table1_quintic_band.{csv,tex}` | long-run band of the quintic scalar iteration                  | 0          |
-| `tables/table2_convergence.{csv,tex}`  | error after 5, 10, 20, 40 steps                                | (i)        |
-| `tables/table3_precision.{csv,tex}`    | final / best error per precision                               | (ii)       |
-| `tables/table4_cost.{csv,tex}`         | runtimes and errors                                            | (iii)      |
-| `results/environment.txt`              | Python/NumPy/BLAS versions and platform of the last run         | –          |
-| `results/*.npz`                        | raw error histories and individual timings                     | (i), (iii) |
+| file                                    | content                                                         | experiment |
+|-----------------------------------------|-----------------------------------------------------------------|------------|
+| `figures/fig1_newton_schulz.pdf`        | (a) scalar maps $p_3$, $p_5$; (b) polar error vs. iteration      | 1          |
+| `figures/fig2_runtime.pdf`              | runtime vs. matrix size, iterations and SVD                      | 2          |
+| `figures/fig3_training.pdf`             | (a) training loss vs. epoch; (b) loss vs. learning rate          | 3          |
+| `tables/table1_newton_schulz.{csv,tex}` | Table I: polar error after 5 and 40 steps, float64 and float32   | 1          |
+| `tables/table2_runtime.{csv,tex}`       | runtimes and errors behind Fig. 2                                | 2          |
+| `tables/table3_training.{csv,tex}`      | Table II: results at the best learning rate                      | 3          |
+| `results/exp1_quintic_band.txt`         | $p_5(1)$ and the band $[0.682, 1.134]$ of the quintic iterates   | 1          |
+| `results/exp3_training.npz`             | all training histories                                           | 3          |
+| `results/environment.txt`               | Python/package versions and platform of the last run             | –          |
 
 ### Reproducibility notes
 
-* All random matrices come from `numpy.random.default_rng` seeded from
+* All random numbers come from `numpy.random.default_rng` seeded from
   `muon_ns/config.SEED`; every experiment has its own fixed seed offset, so
   experiments can be run in any order.
 * `RUNME.py` pins the BLAS thread count (default 1) before importing NumPy, so
   floating-point results are identical from run to run on the same machine.
-* **Runtimes** (fig. 6, fig. 7 x-axis, table 4) depend on hardware, BLAS, and
-  load, and will differ slightly between runs and machines; all **errors**
-  are deterministic.
-* No external data is required: all test matrices are synthetic.
+* **Runtimes** (Fig. 2, `table2_runtime.csv`) depend on hardware, BLAS, and
+  load, and differ slightly between runs and machines; all **errors** and
+  **training results** are deterministic.
+
+### Data
+
+Experiments 1 and 2 use synthetic matrices only. Experiment 3 uses the
+"digits" data set that ships with scikit-learn (`sklearn.datasets.load_digits`:
+1797 8×8 images of handwritten digits, a copy of the test set of the UCI
+*Optical Recognition of Handwritten Digits* data set). Nothing is downloaded.
 
 
 ## Repository layout
@@ -105,14 +112,15 @@ muon_ns/                 library code
   iterations.py          cubic / quintic Newton–Schulz iterations, scalar maps
   matrices.py            test matrices with prescribed singular values
   metrics.py             SVD reference polar factor, error measures
+  network.py             small MLP: forward pass, backpropagation, training loop
+  optimizers.py          SGD with momentum, Adam, Muon
   timing.py              median wall-clock timing
   plotting.py, tables.py figure style / PDF export, CSV + LaTeX tables
   config.py              seed, output paths, all experiment parameters
 experiments/
-  exp0_scalar_maps.py    background: scalar dynamics of p3 and p5
-  exp1_convergence.py    (i)   spectrum and convergence
-  exp2_precision.py      (ii)  float32 vs float64
-  exp3_cost.py           (iii) runtime and error vs runtime
+  exp1_newton_schulz.py  1: accuracy of the iterations (float64 / float32)
+  exp2_cost.py           2: runtime against the SVD
+  exp3_training.py       3: training a small network with five optimizers
 tests/test_core.py       sanity checks (python tests/test_core.py)
 report/                  LaTeX source of the report
 figures/ tables/ results/  generated outputs
@@ -122,8 +130,6 @@ figures/ tables/ results/  generated outputs
 ## Code provenance
 
 All code in this repository was written for this project.
-<!-- TODO: if code is adapted from the MACE/Muon research code base, list the
-files and their origin here. -->
 
 
 ## Author
@@ -134,9 +140,13 @@ Wenlan Gu
 
 ## References
 
-* N. J. Higham, "Computing the polar decomposition—with applications,"
-  *SIAM J. Sci. Stat. Comput.* 7(4) (1986) 1160–1174.
-  [doi:10.1137/0907079](https://doi.org/10.1137/0907079)
 * K. Jordan, Y. Jin, V. Boza, J. You, F. Cesista, L. Newhouse, and
   J. Bernstein, "Muon: An optimizer for hidden layers in neural networks,"
   2024. <https://kellerjordan.github.io/posts/muon/>
+* N. J. Higham, "Computing the polar decomposition—with applications,"
+  *SIAM J. Sci. Stat. Comput.* 7(4) (1986) 1160–1174.
+  [doi:10.1137/0907079](https://doi.org/10.1137/0907079)
+* N. J. Higham, *Functions of Matrices: Theory and Computation*, SIAM, 2008
+  (Chapter 8).
+* D. P. Kingma and J. Ba, "Adam: A method for stochastic optimization,"
+  ICLR 2015. [arXiv:1412.6980](https://arxiv.org/abs/1412.6980)
